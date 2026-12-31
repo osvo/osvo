@@ -1,0 +1,45 @@
+name: generate game of life svg
+
+on:
+  schedule:
+    - cron: "17 5 * * *"      # una vez al día (00:17 en Colombia)
+  workflow_dispatch:          # botón "Run workflow" en la pestaña Actions
+  push:
+    paths:
+      - .github/workflows/game-of-life.yml   # al cambiar este archivo
+
+jobs:
+  generate-svg:
+    permissions:
+      contents: write         # permiso para actualizar la rama con los SVG
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+
+      # B3/S23 en un toro; cada día con contribuciones es una celda viva
+      - name: Generate SVG
+        uses: satomasahiro2005/contribution-life@74e5da995c5e2b53dca53281863a348034b3d317 # v1
+        with:
+          github_token: ${{ secrets.GITHUB_TOKEN }}
+          rule: B3/S23
+          edges: torus
+          seed_level: 1
+          name: game-of-life
+
+      - name: Publish SVGs to the game-of-life branch
+        run: |
+          set -euo pipefail
+          staging=$(mktemp -d)
+          cp dist/game-of-life.svg dist/game-of-life-dark.svg "$staging/"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git checkout --orphan game-of-life
+          git rm -rfq .
+          mkdir -p images
+          cp "$staging"/*.svg images/
+          git add images
+          git commit -m "chore: update Game of Life SVGs"
+          git push --force origin game-of-life
