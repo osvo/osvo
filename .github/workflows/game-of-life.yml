@@ -27,6 +27,7 @@ jobs:
           rule: B3/S23
           edges: torus
           seed_level: 1
+          frame_ms: 400         # milisegundos por generación; más alto = más lento
           name: game-of-life
 
       - name: Publish SVGs to the game-of-life branch
